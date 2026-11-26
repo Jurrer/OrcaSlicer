@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -370,6 +371,11 @@ public:
     // @param do_info_update: [Arthur] this function becomes slow as more functions are added, but I only need a fast version in FillBedJob, and I don't care about any info updates, so I pass a do_info_update param to skip all the uneccessary steps.
     void add_objects_to_list(std::vector<size_t> obj_idxs, bool call_selection_changed = true, bool notify_partplate = true, bool do_info_update = true);
     void add_object_to_list(size_t obj_idx, bool call_selection_changed = true, bool notify_partplate = true, bool do_info_update = true);
+    // The caller adds replacement to the model first.
+    // Validates unique member/replacement identities, removes old model/sidebar entries, adds replacement to the
+    // sidebar, suppresses coordinated notifications, and performs one refresh/selection sequence. Post-preflight
+    // failure is treated as invariant-only. Returns replacement's post-replacement object index.
+    std::optional<size_t> replace_members_with_object(const std::vector<ModelObject*>& members, ModelObject* replacement);
     // Add object's volumes to the list
     // Return selected items, if add_to_selection is defined
     wxDataViewItemArray add_volumes_to_object_in_list(size_t obj_idx, std::function<bool(const ModelVolume *)> add_to_selection = nullptr);

@@ -4471,6 +4471,80 @@ void ObjectList::add_object_to_list(size_t obj_idx, bool call_selection_changed,
 #endif //__WXMSW__
 }
 
+namespace {
+
+struct ReplacementPreflight
+{
+    std::vector<size_t> member_idxs;
+    std::set<const ModelObject*> member_set;
+    std::optional<size_t> replacement_idx;
+};
+
+std::optional<ReplacementPreflight> preflight_replacement(const std::vector<ModelObject*>& members,
+                                                          ModelObject* replacement,
+                                                          const std::vector<ModelObject*>& objects)
+{
+    if (members.empty() || replacement == nullptr)
+        return std::nullopt;
+
+    std::set<const ModelObject*> member_set;
+    for (const ModelObject* member : members) {
+        if (member == nullptr || member == replacement || !member_set.insert(member).second)
+            return std::nullopt;
+    }
+
+    ReplacementPreflight preflight;
+    for (size_t obj_idx = 0; obj_idx < objects.size(); ++obj_idx) {
+        const ModelObject* object = objects[obj_idx];
+        if (member_set.count(object) != 0)
+            preflight.member_idxs.push_back(obj_idx);
+        if (object == replacement)
+            preflight.replacement_idx = obj_idx;
+    }
+
+    if (preflight.member_idxs.size() != members.size() || !preflight.replacement_idx)
+        return std::nullopt;
+    return preflight;
+}
+
+} // namespace
+
+std::optional<size_t> ObjectList::replace_members_with_object(const std::vector<ModelObject*>& members, ModelObject* replacement)
+{
+    const std::optional<ReplacementPreflight> preflight = preflight_replacement(members, replacement, *m_objects);
+    if (!preflight)
+        return std::nullopt;
+
+    // After the descending cleanup, replacement shifts up by the number of non-member entries preceding it.
+    size_t replacement_post_cleanup_idx = 0;
+    for (size_t obj_idx = 0; obj_idx < *preflight->replacement_idx; ++obj_idx)
+        if (preflight->member_set.count((*m_objects)[obj_idx]) == 0)
+            ++replacement_post_cleanup_idx;
+
+    const bool is_prevent_list_events = m_prevent_list_events;
+    m_prevent_list_events = true;
+
+    std::vector<size_t> member_pre_cleanup_idxs = preflight->member_idxs;
+    std::sort(member_pre_cleanup_idxs.begin(), member_pre_cleanup_idxs.end(), std::greater<size_t>());
+    for (size_t member_pre_cleanup_idx : member_pre_cleanup_idxs) {
+        wxGetApp().plater()->model().delete_object(member_pre_cleanup_idx);
+        m_objects_model->Delete(m_objects_model->GetItemById(static_cast<int>(member_pre_cleanup_idx)));
+    }
+
+    // Selection callbacks and plate notifications stay disabled; replacement performs the coordinated refresh below.
+    add_object_to_list(replacement_post_cleanup_idx, false, false);
+
+    m_prevent_list_events = is_prevent_list_events;
+    wxGetApp().plater()->update();
+    wxGetApp().plater()->object_list_changed();
+    wxDataViewItem assembly_item = m_objects_model->GetItemById(static_cast<int>(replacement_post_cleanup_idx));
+    if (assembly_item)
+        select_item(assembly_item);
+    part_selection_changed();
+
+    return replacement_post_cleanup_idx;
+}
+
 static bool can_add_volumes_to_object(const ModelObject *object)
 {
     // Single-object imports retain their bodies internally until the user chooses Split to parts.

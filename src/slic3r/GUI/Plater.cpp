@@ -18097,14 +18097,16 @@ bool Plater::calib_batch_flowrate(
             return false;
         }
 
-        for (size_t obj_idx = first_object + members.size(); obj_idx > first_object; --obj_idx) {
-            get_partplate_list().notify_instance_removed(static_cast<int>(obj_idx - 1), -1);
-            sidebar().obj_list()->delete_object_from_list(obj_idx - 1);
+        for (size_t member_idx = members.size(); member_idx > 0; --member_idx) {
+            const size_t object_idx = first_object + member_idx - 1;
+            get_partplate_list().notify_instance_removed(static_cast<int>(object_idx), -1);
         }
-        sidebar().obj_list()->add_object_to_list(first_object);
-        object_list_changed();
 
-        flow_object_groups.push_back({first_object, 1, nozzle_by_extruder.at(extruder)});
+        const auto assembly_index = sidebar().obj_list()->replace_members_with_object(members, assembly);
+        if (!assembly_index.has_value())
+            return false;
+
+        flow_object_groups.push_back({*assembly_index, 1, nozzle_by_extruder.at(extruder)});
     }
 
     auto& print_config = wxGetApp().preset_bundle->prints.get_edited_preset().config;

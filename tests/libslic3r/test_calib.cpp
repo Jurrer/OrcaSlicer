@@ -106,7 +106,9 @@ TEST_CASE("Flow ratio members merge into one calibration assembly with member se
     CAPTURE(error);
     REQUIRE(assembly != nullptr);
     REQUIRE(error.empty());
-    REQUIRE(model.objects.size() == 1);
+    REQUIRE(model.objects.size() == members.size() + 1);
+    REQUIRE(std::is_permutation(members.begin(), members.end(), model.objects.begin()));
+    REQUIRE(model.objects.back() == assembly);
     REQUIRE(assembly->name == "Batch Flow Ratio E2");
     REQUIRE(assembly->volumes.size() == 2);
     REQUIRE(assembly->volumes.front()->name == "flowrate_0.98");
@@ -117,6 +119,33 @@ TEST_CASE("Flow ratio members merge into one calibration assembly with member se
     REQUIRE(assembly->volumes.back()->config.opt_int("wall_loops") == 2);
     REQUIRE(assembly->volumes.front()->config.opt_int("extruder") == 2);
     REQUIRE(assembly->config.opt_serialize("support_type") == "tree(manual)");
+}
+
+TEST_CASE("Flow ratio assembly builder retains members for identity-based replacement", "[Calib]")
+{
+    Model model;
+    std::vector<ModelObject*> members;
+    for (const std::string &name : {"flowrate_0.98", "flowrate_1.02"}) {
+        ModelObject* member = model.add_object(name.c_str(), "", make_cube(10, 10, 10));
+        member->add_instance();
+        member->config.set("extruder", 2);
+        members.push_back(member);
+    }
+
+    std::string error;
+    ModelObject* assembly = build_flow_ratio_calibration_assembly(model, members, 2, members.size(), error);
+
+    CAPTURE(error);
+    REQUIRE(assembly != nullptr);
+    REQUIRE(error.empty());
+    REQUIRE(std::all_of(members.begin(), members.end(), [&model](ModelObject* member) {
+        return std::find(model.objects.begin(), model.objects.end(), member) != model.objects.end();
+    }));
+
+    for (ModelObject* member : members)
+        REQUIRE(model.delete_object(member));
+    REQUIRE(model.objects.size() == 1);
+    REQUIRE(model.objects.front() == assembly);
 }
 
 TEST_CASE("Flow ratio assemblies validate member count, names, and values", "[Calib]")
@@ -204,6 +233,13 @@ TEST_CASE("Flow ratio calibration preserves previously built assemblies", "[Cali
     REQUIRE(first_assembly != nullptr);
     REQUIRE(second_assembly != nullptr);
     REQUIRE(error.empty());
+    REQUIRE(model.objects.size() == first_members.size() + second_members.size() + 2);
+
+    for (ModelObject* member : first_members)
+        REQUIRE(model.delete_object(member));
+    for (ModelObject* member : second_members)
+        REQUIRE(model.delete_object(member));
+
     REQUIRE(model.objects.size() == 2);
     REQUIRE(model.objects.front() == first_assembly);
     REQUIRE(model.objects.back() == second_assembly);

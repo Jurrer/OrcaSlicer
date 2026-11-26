@@ -442,9 +442,6 @@ ModelObject* build_flow_ratio_calibration_assembly(
             assembly->config.set_key_value(key, members.front()->config.option(key)->clone());
     }
 
-    for (ModelObject *member : members)
-        model.delete_object(member);
-
     return assembly;
 }
 
