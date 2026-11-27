@@ -2088,7 +2088,7 @@ BatchCalibrationSettingsDialog::BatchCalibrationSettingsDialog(
 
     auto selected_filaments_box = new LabeledStaticBox(this, _L("Selected filaments"));
     auto selected_filaments_sizer = new wxStaticBoxSizer(selected_filaments_box, wxVERTICAL);
-    selected_filaments_sizer->AddSpacer(FromDIP(10));
+    selected_filaments_sizer->AddSpacer(FromDIP(18));
     auto selected_filament_rows = new wxBoxSizer(wxVERTICAL);
     for (size_t filament_index = 0; filament_index < m_selected_filament_names.size(); ++filament_index) {
         const std::string filament_colour = filament_index < m_selected_filament_colours.size() ?
@@ -2276,7 +2276,7 @@ BatchCalibrationDialog::BatchCalibrationDialog(wxWindow* parent, wxWindowID id, 
 
     auto filament_box = new LabeledStaticBox(this, _L("Loaded filaments"));
     auto filament_sizer = new wxStaticBoxSizer(filament_box, wxVERTICAL);
-    filament_sizer->AddSpacer(FromDIP(10));
+    filament_sizer->AddSpacer(FromDIP(18));
     const auto* preset_bundle = wxGetApp().preset_bundle;
     const auto& project_config = preset_bundle->project_config;
     const auto full_config = preset_bundle->full_config();
