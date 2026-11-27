@@ -4540,7 +4540,6 @@ std::optional<size_t> ObjectList::replace_members_with_object(const std::vector<
     wxDataViewItem assembly_item = m_objects_model->GetItemById(static_cast<int>(replacement_post_cleanup_idx));
     if (assembly_item)
         select_item(assembly_item);
-    part_selection_changed();
 
     return replacement_post_cleanup_idx;
 }
