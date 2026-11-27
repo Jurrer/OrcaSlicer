@@ -398,6 +398,8 @@ public:
     void add_file();
     // Returns false when no object was added (e.g. the user cancelled the load dialog).
     bool add_model(bool imperial_units = false, std::string fname = "");
+    // Loads a bundled calibration model silently, using the saved geometry import options.
+    bool load_batch_calibration_model(std::string fname);
     void import_zip_archive();
     void import_sl1_archive();
     void extract_config_from_project();

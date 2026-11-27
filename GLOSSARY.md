@@ -8,6 +8,10 @@
 Calibrating multiple loaded filaments in a single plate and G-code file, using existing calibration test types (PA Line, PA Pattern, Flow Ratio). Each filament gets its own test objects assigned to its extruder.
 _Avoid_: Multi-filament calibration, sequential calibration
 
+**Silent Model Load**:
+Loading geometry into the plate without interactive import dialogs, while applying saved import options and the caller's requested publication side effects.
+_Avoid_: background import, unattended import, dialog bypass
+
 **CalibMode**:
 Enum in `calib.hpp` identifying the calibration test type (PA Line, PA Pattern, PA Tower, Flow Rate, etc.). Stored per-object, not as a batch-level mode.
 

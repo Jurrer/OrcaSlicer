@@ -17076,6 +17076,17 @@ bool Plater::add_model(bool imperial_units, std::string fname)
     return loaded;
 }
 
+bool Plater::load_batch_calibration_model(std::string fname)
+{
+    assert(! fname.empty());
+    const std::vector<fs::path> paths = {into_path(fname)};
+    const std::string previous_3mf_path = m_3mf_path;
+    Plater::TakeSnapshot snapshot(this, _L("Import Object: ").ToStdString() + encode_path(paths.front().filename().string().c_str()));
+    const bool loaded = !p->load_files(paths, LoadStrategy::LoadModel | LoadStrategy::Silence, false).empty();
+    m_3mf_path = previous_3mf_path;
+    return loaded;
+}
+
 // ORCA-Belt: belt-printer handling for the desktop calibration tests.
 //
 // Belt slicing applies a global pre-slice rotation R(angle, axis) to every
@@ -18073,7 +18084,7 @@ bool Plater::calib_batch_flowrate(
     flow_object_groups.reserve(ordered_extruders.size());
     for (const int extruder : ordered_extruders) {
         const size_t first_object = model().objects.size();
-        if (!add_model(false, model_path.string())) {
+        if (!load_batch_calibration_model(model_path.string())) {
             error_message = _L("Failed to load the Flow Ratio calibration model.");
             return false;
         }
