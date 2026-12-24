@@ -64,3 +64,4 @@ docs/sf-plan/
 
 # graft's local repository settings — not committed.
 /.graft/
+compile_commands.json
