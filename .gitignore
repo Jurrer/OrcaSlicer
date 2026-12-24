@@ -58,6 +58,8 @@ ctest_results.xml
 src/**/CMakeFiles/
 
 # graft's local graph cache — regenerable, not committed (run `graft build`).
+.superpowers/
+docs/sf-plan/
 /graft/
 
 # graft's local repository settings — not committed.
